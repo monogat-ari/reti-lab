@@ -24,6 +24,10 @@ python -m venv .venv
 
 Apri [http://127.0.0.1:5000](http://127.0.0.1:5000) nel browser. Su Windows puoi usare `py` al posto di `python` per creare l’ambiente virtuale.
 
+## Configurazione dispositivi
+
+La terza modalità estende il laboratorio GNS3 con PC1, F1, F2 e PC2 aggiungendo una LAN su eth2 di ciascun router. Per ogni interfaccia (eth0, eth1, eth2) scegli le righe `auto` e `iface` dai menu, poi completa `network`, `netmask`, `address` e `broadcast`. Compila anche l'indirizzamento dei VPCS e aggiungi le rotte statiche verso le LAN remote. La verifica evidenzia gli errori per campo e mostra la configurazione GNS3/Linux per ogni riga risolta. Il pulsante «Nuova topologia» mantiene i collegamenti e cambia reti e prefissi.
+
 ## Modello
 
 `models.py` contiene Subnet, Node, Topology e generate(seed). La topologia connessa varia numero delle LAN, requisiti host e indirizzi; lo scheletro Internet–F1–router DMZ/RED resta fisso per produrre esercizi coerenti. Il gateway è il primo host, il PC rappresentativo il secondo. minIP include il gateway. I transiti sono /30 e non vengono assegnati nell’esercizio A. Le allocazioni LAN sono allineate e disgiunte. Le opzioni possono essere assegnate a qualunque CD compatibile: il backend verifica capacità minima, broadcast e assenza di sovrapposizioni, senza imporre un’unica permutazione.

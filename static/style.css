@@ -21,3 +21,14 @@ body:not(.subnetting) #status:empty{display:none}
 #device-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}
 #device-tabs[hidden],[role="tabpanel"][hidden]{display:none}
 #device-tabs [aria-selected="true"]{background:#087d75;color:white;border-color:#087d75}
+
+nav{flex-wrap:wrap}
+.device-config .sectionhead span,.device-config .hint{display:none}
+.device-config #choices:empty{display:none}
+.config-field input{display:block;margin-top:5px}
+.config-solution{overflow:auto;padding:12px;background:#f1f7f6;border-radius:6px}
+.config-solution:empty{display:none}
+.interface-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.interface-fields .config-field{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.interface-fields .config-field input,.interface-fields .config-field select{margin:0}
+.interface-fields .config-field select{width:240px}

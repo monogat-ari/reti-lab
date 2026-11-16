@@ -34,6 +34,68 @@ class Tests(unittest.TestCase):
 
 if __name__=='__main__': unittest.main()
 
+class DeviceConfigurationTests(unittest.TestCase):
+    def test_reference_and_feedback(self):
+        answers = {
+            'PC1-lan': ['10.0.0.0', '255.255.255.0', '10.0.0.2', '10.0.0.255', '10.0.0.1'],
+            'PC2-lan': ['10.0.1.0', '255.255.255.0', '10.0.1.2', '10.0.1.255', '10.0.1.1'],
+            'PC3-lan': ['10.0.3.0', '255.255.255.0', '10.0.3.2', '10.0.3.255', '10.0.3.1'],
+            'PC4-lan': ['10.0.4.0', '255.255.255.0', '10.0.4.2', '10.0.4.255', '10.0.4.1'],
+            'F1-eth0': ['auto eth0', 'iface eth0 inet static', '10.0.2.0', '255.255.255.252', '10.0.2.1', '10.0.2.3'],
+            'F1-eth1': ['auto eth1', 'iface eth1 inet static', '10.0.0.0', '255.255.255.0', '10.0.0.1', '10.0.0.255'],
+            'F1-eth2': ['auto eth2', 'iface eth2 inet static', '10.0.3.0', '255.255.255.0', '10.0.3.1', '10.0.3.255'],
+            'F2-eth0': ['auto eth0', 'iface eth0 inet static', '10.0.2.0', '255.255.255.252', '10.0.2.2', '10.0.2.3'],
+            'F2-eth1': ['auto eth1', 'iface eth1 inet static', '10.0.1.0', '255.255.255.0', '10.0.1.1', '10.0.1.255'],
+            'F2-eth2': ['auto eth2', 'iface eth2 inet static', '10.0.4.0', '255.255.255.0', '10.0.4.1', '10.0.4.255'],
+            'F1-route': ['10.0.1.0/24', '10.0.2.2', 'eth0'],
+            'F1-route-eth2': ['10.0.4.0/24', '10.0.2.2', 'eth0'],
+            'F2-route': ['10.0.0.0/24', '10.0.2.1', 'eth0'],
+            'F2-route-eth2': ['10.0.3.0/24', '10.0.2.1', 'eth0'],
+        }
+        with app.test_client() as c:
+            public = c.post('/api/new', json={'mode': 'C'}).get_json()
+            self.assertEqual([e['network'] for e in public['edges']],
+                             ['10.0.0.0/24', '10.0.2.0/30', '10.0.1.0/24', '10.0.3.0/24', '10.0.4.0/24'])
+            self.assertNotIn(b'10.0.0.2', c.post('/api/new', json={'mode': 'C'}).data)
+            for row in public['rows']:
+                self.assertNotIn('solution', row)
+                self.assertTrue(all('answer' not in f for f in row['fields']))
+            result = c.post('/api/check', json=answers).get_json()
+            self.assertEqual((result['score'], result['total']), (14, 14))
+            interface = next(row for row in public['rows'] if row['id'] == 'F1-eth2')
+            self.assertEqual([f['type'] for f in interface['fields']], ['select', 'select'] + ['text'] * 4)
+            self.assertIn('iface eth2 inet dhcp', interface['fields'][1]['options'])
+            self.assertEqual(result['results']['F1-eth1']['solution'].splitlines(), [
+                'auto eth1', 'iface eth1 inet static',
+                '    network 10.0.0.0', '    netmask 255.255.255.0',
+                '    address 10.0.0.1', '    broadcast 10.0.0.255',
+            ])
+            answers['F1-eth2'][1] = 'iface eth2 inet dhcp'
+            wrong_iface = c.post('/api/check', json=answers).get_json()['results']['F1-eth2']
+            self.assertEqual(wrong_iface['fields'], [True, False, True, True, True, True])
+            self.assertNotIn('solution', wrong_iface)
+            self.assertEqual(result['results']['PC1-lan']['solution'], 'ip 10.0.0.2 255.255.255.0 10.0.0.1')
+            self.assertEqual(result['results']['F2-route']['solution'],
+                             'post-up route add -net 10.0.0.0/24 gw 10.0.2.1 dev eth0')
+            answers['PC1-lan'][-1] = '10.0.2.1'
+            wrong = c.post('/api/check', json=answers).get_json()['results']['PC1-lan']
+            self.assertEqual(wrong['fields'], [True, True, True, True, False])
+            self.assertIn('F1 eth1', wrong['message'])
+            self.assertNotIn('solution', wrong)
+            self.assertEqual(c.post('/api/check', json={}).get_json()['score'], 0)
+
+    def test_variant_is_checked_against_its_own_networks(self):
+        from device_config import generate_configuration
+
+        with app.test_client() as c:
+            public = c.post('/api/new', json={'mode': 'C', 'variant': True}).get_json()
+            self.assertNotEqual(public['edges'][0]['network'], '10.0.0.0/24')
+            with c.session_transaction() as session:
+                topology = generate_configuration(session['seed'])
+            answers = {row['id']: [field['answer'] for field in row['fields']] for row in topology.rows}
+            self.assertEqual(c.post('/api/check', json=answers).get_json()['score'], 14)
+
+
 class HierarchyTests(unittest.TestCase):
     def test_min_ip_variety(self):
         for seed in range(100):

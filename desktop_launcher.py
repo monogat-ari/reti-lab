@@ -41,11 +41,18 @@ def main():
             checks = {}
             for asset in ['static/app.js', 'static/style.css']:
                 checks[asset] = len(fetch(asset)) > 100
-            for mode in ['A', 'B']:
+            for mode in ['A', 'B', 'C']:
                 exercise = json.loads(fetch('api/new', {'mode':mode}))
                 checks[mode] = bool(exercise['nodes']) and bool(exercise['edges'])
                 result = json.loads(fetch('api/check', {}))
                 checks[mode+' check'] = result['score'] == 0 and result['total'] > 0
+            configuration = {
+                'PC1-lan': ['10.0.0.0', '255.255.255.0', '10.0.0.2', '10.0.0.255', '10.0.0.1'],
+                'F1-eth2': ['auto eth2', 'iface eth2 inet static',
+                            '10.0.3.0', '255.255.255.0', '10.0.3.1', '10.0.3.255'],
+            }
+            result = json.loads(fetch('api/check', configuration))
+            checks['PC1 and eth2 configuration'] = all(result['results'][key]['correct'] for key in configuration)
             if not all(checks.values()):
                 raise RuntimeError(str(checks))
             report.write_text(json.dumps({'ok':True,'checks':checks}), encoding='utf-8')

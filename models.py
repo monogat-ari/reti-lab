@@ -34,8 +34,14 @@ class Topology:
         nodes = [asdict(n) for n in self.nodes]
         if mode == 'A':
             for n in nodes: n['cidr'] = ''
-        return dict(nodes=nodes, edges=self.edges, choices=self.choices, **getattr(self,'details',{}),
-                    rows=[{**r, 'fields': [{k:v for k,v in f.items() if k != 'answer'} for f in r['fields']]} for r in self.rows] if mode == 'B' else [])
+        rows = [] if mode == 'A' else [
+            {**{key: value for key, value in row.items() if key not in ('fields', 'solution')},
+             'fields': [{key: value for key, value in field.items() if key not in ('answer', 'hint')}
+                        for field in row['fields']]}
+            for row in self.rows
+        ]
+        return dict(nodes=nodes, edges=self.edges, choices=self.choices, rows=rows,
+                    **getattr(self,'details',{}))
 
 def generate(seed):
     from detailed import enrich, options
