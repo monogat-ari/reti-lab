@@ -21,12 +21,16 @@ def generate_configuration(seed):
         Node('PC3', 'PC', '', 165, 305),
         Node('PC4', 'PC', '', 835, 305),
     ]
+    def link(a, b, ia, ib, network):
+        return dict(a=a, b=b, ia=ia, ib=ib, network=str(network),
+                    netmask=str(network.netmask), broadcast=str(network.broadcast_address))
+
     edges = [
-        dict(a='PC1', b='F1', ia='', ib='eth1', network=str(lans[0])),
-        dict(a='F1', b='F2', ia='eth0', ib='eth0', network=str(transit)),
-        dict(a='F2', b='PC2', ia='eth1', ib='', network=str(lans[1])),
-        dict(a='F1', b='PC3', ia='eth2', ib='', network=str(lans[2])),
-        dict(a='F2', b='PC4', ia='eth2', ib='', network=str(lans[3])),
+        link('PC1', 'F1', '', 'eth1', lans[0]),
+        link('F1', 'F2', 'eth0', 'eth0', transit),
+        link('F2', 'PC2', 'eth1', '', lans[1]),
+        link('F1', 'PC3', 'eth2', '', lans[2]),
+        link('F2', 'PC4', 'eth2', '', lans[3]),
     ]
     rows = []
 

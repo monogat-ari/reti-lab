@@ -1,4 +1,5 @@
 import unittest
+from ipaddress import IPv4Network
 from models import generate, Subnet
 from app import app
 from subnetting import generate_subnetting, check_subnetting
@@ -56,7 +57,7 @@ class DeviceConfigurationTests(unittest.TestCase):
             public = c.post('/api/new', json={'mode': 'C'}).get_json()
             self.assertEqual([e['network'] for e in public['edges']],
                              ['10.0.0.0/24', '10.0.2.0/30', '10.0.1.0/24', '10.0.3.0/24', '10.0.4.0/24'])
-            self.assertNotIn(b'10.0.0.2', c.post('/api/new', json={'mode': 'C'}).data)
+            self.assertNotIn(b'"10.0.0.2"', c.post('/api/new', json={'mode': 'C'}).data)
             for row in public['rows']:
                 self.assertNotIn('solution', row)
                 self.assertTrue(all('answer' not in f for f in row['fields']))
@@ -88,7 +89,13 @@ class DeviceConfigurationTests(unittest.TestCase):
         from device_config import generate_configuration
 
         with app.test_client() as c:
-            public = c.post('/api/new', json={'mode': 'C', 'variant': True}).get_json()
+            for variant in (False, True):
+                public = c.post('/api/new', json={'mode': 'C', 'variant': variant}).get_json()
+                self.assertEqual(len(public['edges']), 5)
+                for edge in public['edges']:
+                    network = IPv4Network(edge['network'])
+                    self.assertEqual(edge['netmask'], str(network.netmask))
+                    self.assertEqual(edge['broadcast'], str(network.broadcast_address))
             self.assertNotEqual(public['edges'][0]['network'], '10.0.0.0/24')
             with c.session_transaction() as session:
                 topology = generate_configuration(session['seed'])

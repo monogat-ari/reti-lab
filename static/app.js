@@ -5,7 +5,7 @@ function svg(tag,attrs,text){const e=document.createElementNS('http://www.w3.org
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Errore del server');return j}
 function render(){document.body.classList.toggle('subnetting',mode==='A');draw();$('#exercise').replaceChildren();$('#device-tabs').replaceChildren();$('#device-tabs').hidden=mode==='A';$('#choices').replaceChildren();$('#status').textContent='';selected=null;$('#title').textContent=mode==='A'?'Configurazioni disponibili':mode==='C'?'Configurazione dispositivi':'Regole nello stile del professore';$('#instructions').textContent=mode==='A'?'Trascina una configurazione nella casella del grafo oppure selezionala e fai clic sulla casella. Sui CD assegna la subnet minima per minIP; sotto i router assegna il più piccolo aggregato delle rispettive LAN. I transiti non hanno caselle. Canc/Backspace svuota la casella selezionata.':'Segui l\'ordine dei file F1.sh, F2.sh e tap.sh, con gli indirizzi della topologia. Ogni sezione indica il dispositivo su cui scrivere la regola. I nomi delle sottocatene sono quelli del professore. Comandi, flag e valori strutturali sono menu; IP, subnet, porte e interfacce si scrivono a mano. Configurazione TAP e rotte si completano nelle rispettive sezioni. Per il routing usa route add -net SUBNET gw GATEWAY dev INTERFACCIA; per Internet usa route add default. Il gateway deve essere adiacente. Le reti direttamente connesse non richiedono rotte statiche. Si assume il forwarding attivo su router e firewall e il gateway predefinito configurato sui PC. Host TAP usa tap0 verso la rete e wlan0 verso Internet. Le righe sono esercizi indipendenti, non uno script da eseguire in sequenza. Le regole non vengono eseguite.';
 document.body.classList.toggle('device-config',mode==='C');
-if(mode==='C')$('#instructions').textContent='Su ogni LAN assegna il primo IP utilizzabile al router e il secondo al PC. Sul transito assegna il primo a F1 e il secondo a F2. Per ogni interfaccia scegli le righe auto e iface, poi compila network, netmask, address e broadcast. Infine indica le rotte verso le LAN remote. Per far comunicare i PC, il forwarding IPv4 deve essere attivo su F1 e F2.';
+if(mode==='C')$('#instructions').textContent='Leggi rete, maschera e broadcast sul grafo. Su ogni LAN assegna il primo IP utilizzabile al router e il secondo al PC. Sul transito assegna il primo a F1 e il secondo a F2. Per ogni interfaccia scegli le righe auto e iface, poi compila network, netmask, address e broadcast. Infine indica le rotte verso le LAN remote. Per far comunicare i PC, il forwarding IPv4 deve essere attivo su F1 e F2.';
 if(mode==='A'){topology.choices.forEach(c=>{const b=el('button',c);b.type='button';b.draggable=true;b.ondragstart=e=>{selected=c;e.dataTransfer.setData('text/plain',c)};b.onclick=()=>{selected=c;$('#choices').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b))};$('#choices').append(b)});}else{
 const order=mode==='C'?['PC1','F1','F2','PC2']:['F1','F2','Host TAP'];
 const devices=[...order,...topology.rows.map(r=>r.device||'F1')];
@@ -40,7 +40,18 @@ function draw(){
  topology.edges.forEach(e=>{
   const a=topology.nodes.find(n=>n.id===e.a),b=topology.nodes.find(n=>n.id===e.b);
   svg('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#71818a','stroke-width':1.7});
-  if(e.network)svg('text',{x:(a.x+b.x)/2,y:(a.y+b.y)/2-(a.y===b.y?38:26),'text-anchor':'middle','font-weight':700},e.network);
+  if(mode==='C'){
+   const horizontal=a.y===b.y;
+   const midpoint=(a.x+b.x)/2;
+   const towardCenter=midpoint<topology.width/2?1:-1;
+   const x=horizontal?midpoint:midpoint+28*towardCenter;
+   const y=(a.y+b.y)/2-(horizontal?54:16);
+   const anchor=horizontal?'middle':towardCenter===1?'start':'end';
+   const labels=[['Network',e.network],['Netmask',e.netmask],['Broadcast',e.broadcast]];
+   labels.forEach(([label,value],i)=>{
+    svg('text',{x,y:y+i*16,'text-anchor':anchor,'font-weight':600},label+': '+value);
+   });
+  }
  });
  topology.nodes.forEach(n=>{
   if(['Switch','Transit'].includes(n.kind))svg('circle',{cx:n.x,cy:n.y,r:13,fill:n.kind==='Transit'?'#cbd9c7':'#9cd866',stroke:'#658c42','stroke-width':2});
